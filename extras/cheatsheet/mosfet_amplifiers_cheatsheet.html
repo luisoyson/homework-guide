@@ -1,0 +1,216 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>MOSFET Amplifier Cheat Sheet</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+@page { size: letter; margin: 0.35in; }
+* { box-sizing: border-box; }
+body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 8.4pt; line-height: 1.28; color: #111; margin: 0; background: #fff; }
+.cols { column-count: 2; column-gap: 0.22in; column-rule: 0.5px solid #ccc; }
+h1 { font-size: 13pt; margin: 0 0 2px; color: #b8430b; }
+.sub { font-size: 8pt; color: #555; margin-bottom: 6px; }
+h2 { font-size: 9.6pt; background: #b8430b; color: #fff; padding: 2px 5px; margin: 7px 0 3px; break-after: avoid; border-radius: 2px; }
+h3 { font-size: 8.8pt; color: #b8430b; margin: 5px 0 1px; break-after: avoid; }
+p { margin: 2px 0; }
+ul, ol { margin: 1px 0 2px; padding-left: 13px; }
+li { margin: 0.5px 0; }
+table { border-collapse: collapse; width: 100%; margin: 2px 0 3px; break-inside: avoid; font-size: 7.9pt; }
+th, td { border: 0.5px solid #bbb; padding: 1.5px 3px; vertical-align: top; text-align: left; }
+th { background: #f4e2d6; }
+.box { border: 0.8px solid #b8430b; background: #fdf5ef; padding: 3px 5px; margin: 3px 0; break-inside: avoid; border-radius: 2px; }
+.why { border-left: 2.5px solid #2b6cb0; background: #eef4fb; padding: 2px 5px; margin: 2px 0; break-inside: avoid; }
+.trap { border-left: 2.5px solid #c53030; background: #fdeeee; padding: 2px 5px; margin: 2px 0; break-inside: avoid; }
+.how { border-left: 2.5px solid #2f855a; background: #eefaf2; padding: 2px 5px; margin: 2px 0; break-inside: avoid; }
+.tag { font-weight: bold; font-size: 7.4pt; text-transform: uppercase; letter-spacing: .3px; }
+.why .tag { color: #2b6cb0; } .trap .tag { color: #c53030; } .how .tag { color: #2f855a; }
+.katex { font-size: 1.0em; }
+.katex-display { margin: 2px 0; }
+.avoid { break-inside: avoid; }
+.small { font-size: 7.6pt; color: #333; }
+</style></head>
+<body>
+<h1>Reviewer: MOSFET Amplifiers, Phasors, Amplifier Models, Cascades</h1>
+<div class="sub">Equations · intuition · scenario combinations · how to apply. Conventions: $k = \mu C_{ox}W/L$, $V_{OV} = V_{GS}-V_t$, $g_m v_{gs}$ flows drain → source, $\lambda = 0$ unless stated. <b style="color:#2b6cb0">Blue</b> = why it works, <b style="color:#2f855a">green</b> = how to apply, <b style="color:#c53030">red</b> = traps.</div>
+
+<div class="cols">
+
+<h2>0 · The universal recipe (every transistor problem)</h2>
+<ol>
+<li><b>DC:</b> caps open, AC sources off. Assume saturation, solve $I_D$, $V_{GS}$ (quadratic if $R_S$).</li>
+<li><b>Check region:</b> NMOS $V_{DS} \ge V_{OV}$ (⇔ $V_D \ge V_G - V_t$). PMOS $V_{SD} \ge |V_{OV}|$. If it fails, redo in triode.</li>
+<li><b>Parameters:</b> $g_m$, $r_o$ from the Q-point.</li>
+<li><b>Small-signal model:</b> DC V-sources → short to ground; DC I-sources → <b>open</b>; big caps → short; MOSFET → $g_m v_{gs}\parallel r_o$ (D→S).</li>
+<li><b>Name the stage</b> (which terminal is "common") → use the table in §6, or solve by KCL.</li>
+<li><b>$R_{in}$, $R_{out}$:</b> test source (§7). <b>Gain:</b> KCL at output node + KVL for $v_{gs}$.</li>
+<li><b>Sanity:</b> sign (CS inverts, CD/CG don't), $|A_{CD}|<1$, units, limiting cases ($r_o\to\infty$, $R_S\to 0$).</li>
+</ol>
+
+<h2>1 · Phasors, impedance, dividers, bridges</h2>
+<table>
+<tr><th>Element</th><th>$Z$</th><th>Phase of $V$ vs $I$</th><th>ω→0 / ω→∞</th></tr>
+<tr><td>R</td><td>$R$</td><td>0°</td><td>R / R</td></tr>
+<tr><td>C</td><td>$\dfrac{1}{j\omega C}$</td><td>−90°</td><td>open / short</td></tr>
+<tr><td>L</td><td>$j\omega L$</td><td>+90°</td><td>short / open</td></tr>
+</table>
+<p>Phasor: $A\cos(\omega t+\phi) \leftrightarrow A\angle\phi = Ae^{j\phi}$. Divider: $V_{Z_b} = V_s\dfrac{Z_b}{Z_a+Z_b}$ (needs the same current in both, i.e. no tap current).</p>
+<div class="box"><b>Bridge balance</b> (meter current 0 ⇒ $V_1 = V_2$): $\dfrac{Z_1}{Z_2} = \dfrac{Z_3}{Z_x}$ ⇒ $\boxed{Z_1 Z_x = Z_2 Z_3}$ (products of opposite arms are equal).</div>
+<div class="why"><span class="tag">Why</span> Zero current through the meter ⇒ zero voltage across it ⇒ the two midpoints are at the same potential ⇒ the two dividers give the same fraction of $V_s$.</div>
+<div class="how"><span class="tag">Scenarios</span>
+<ul>
+<li><b>C vs C</b> (same kind on both reactive arms): $C_x = C_s R_1/R_2$. The $j\omega$ cancels, so balance is <b>frequency-independent</b>.</li>
+<li><b>L vs L</b>: $L_x = L_s R_2/R_1$ (with the same arm mapping), also ω-independent.</li>
+<li><b>L opposite C</b> ($L_x$ in the arm where $C_x$ was): $-\omega^2 L_x C_s = R_2/R_1$ ⇒ impossible. With L and C in <i>diagonal</i> arms, $Z_1Z_x = Z_2Z_3$ gives $L/C = R_aR_b$ (Maxwell-type: possible, ω-independent).</li>
+<li>Rule of thumb: balance needs <b>equal angles</b> on both sides of $Z_1Z_x = Z_2Z_3$. Compare $\angle$s first, then magnitudes.</li>
+</ul></div>
+<div class="trap"><span class="tag">Trap</span> Map the diamond drawing onto the rectangle first (which arm touches which node). $j\cdot j=-1$: that sign kills mismatched L/C balances.</div>
+
+<h2>2 · MOSFET I–V</h2>
+<table>
+<tr><th></th><th>NMOS</th><th>PMOS (use magnitudes)</th></tr>
+<tr><td>On</td><td>$V_{GS} > V_t$</td><td>$V_{SG} > |V_{tp}|$</td></tr>
+<tr><td>Triode</td><td>$V_{DS} < V_{OV}$: $I_D = k\left(V_{OV}V_{DS}-\tfrac12V_{DS}^2\right)$</td><td>$V_{SD} < |V_{OV}|$: same with S↔D</td></tr>
+<tr><td>Sat</td><td>$I_D = \tfrac12 kV_{OV}^2(1+\lambda V_{DS})$</td><td>$I_D = \tfrac12 k_p(V_{SG}-|V_{tp}|)^2(1+|\lambda_p|V_{SD})$</td></tr>
+<tr><td>Better CLM</td><td>$(1+\lambda(V_{DS}-V_{OV}))$</td><td>$(1+|\lambda_p|(V_{SD}-|V_{OV}|))$</td></tr>
+<tr><td>Edge</td><td>$V_{DS}=V_{OV}$ ⇔ $V_D = V_G - V_t$</td><td>$V_{SD} = |V_{OV}|$ ⇔ $V_D = V_G + |V_{tp}|$</td></tr>
+</table>
+<div class="why"><span class="tag">Intuition</span> <b>Pinch-off ≠ off.</b> At $V_{DS}=V_{OV}$ the channel pinches at the drain; carriers are swept across, so current saturates (flat), it doesn't stop. Triode = voltage-controlled resistor $r_{DS}\approx 1/(kV_{OV})$. Saturation = current source (that's what makes gain). NMOS is faster/stronger: $\mu_n \approx 2$–$3\,\mu_p$.</div>
+<p><b>Diode-connected</b> ($G$ tied to $D$): $V_{DS}=V_{GS} > V_{OV}$ ⇒ always saturated. Small-signal: $\tfrac{1}{g_m}\parallel r_o$.</p>
+
+<h2>3 · DC bias recipes</h2>
+<table>
+<tr><th>Bias type</th><th>How to solve</th></tr>
+<tr><td>Gate divider, $R_S=0$</td><td>$V_G = V_{DD}\dfrac{R_{G2}}{R_{G1}+R_{G2}}$ (no gate current), $I_D=\tfrac12kV_{OV}^2$ directly. $R_D$ only sets $V_D$.</td></tr>
+<tr><td>Divider + $R_S$</td><td>$V_G = V_{GS} + I_DR_S$ ⇒ $V_{OV} = V_G - V_t - \tfrac12kV_{OV}^2R_S$ → quadratic, keep the root with $V_{OV}>0$.</td></tr>
+<tr><td>Output specified ($V_O$ given)</td><td>$I_D = (V_{DD}-V_O)/R_D$ first, then $V_{OV}=\sqrt{2I_D/k}$, $V_S = I_DR_S$, $V_G=V_{GS}+V_S$.</td></tr>
+<tr><td>Current-source bias</td><td>$I_D = I$ is forced; $V_{GS} = V_t+\sqrt{2I/k}$; node voltage = gate − $V_{GS}$. KCL at shared nodes splits currents ($2I$ = $I$ + $I$).</td></tr>
+<tr><td>Design for "edge"</td><td>Set $V_{DS}=V_{OV}$ (or $V_{SD}=|V_{OV}|$) → solve the resistor. Largest $R_D$ that stays saturated.</td></tr>
+<tr><td>Target ΔI with λ</td><td>If $V_{GS}$ is fixed, only the CLM bracket can change: bracket $=1+\Delta$. Express $V_{DS}$ with the unknown R. Use the <b>new</b> $I_D$ in $I_DR$.</td></tr>
+</table>
+<div class="how"><span class="tag">Power</span> $P = VI$ per element. $P_Q = V_{DS}I_D$, $P_R = I^2R = V^2/R$, $P_{supply} = V_{DD}I_{total}$ (= sum of all). Bias dividers in MΩ ⇒ µW (large R ⇒ low power + high $R_{in}$).</div>
+<div class="trap"><span class="tag">Trap</span> PMOS: source is at the <i>top</i> (supply). $V_{SG} = V_S - V_G$. Use magnitudes everywhere. "$V_{SS}=+9$ V" can be the positive rail: read the figure.</div>
+
+<h2>4 · Transfer curve (VTC), swing, distortion</h2>
+<p><b>CS VTC:</b> flat at $V_{DD}$ (cutoff) → steep parabola (sat; slope = $A_v$) → flattening tail (triode, $v_O\to$ small).</p>
+<ul>
+<li><b>Point A</b> (cutoff→sat): $V_I = V_t$ (+0 since $I_D=0$ ⇒ $V_S=0$), $V_O = V_{DD}$.</li>
+<li><b>Point B</b> (sat→triode): $V_O = V_I - V_t$ <i>and</i> $\dfrac{V_{DD}-V_O}{R_D} = \tfrac12k(V_O - V_S)^2$, with $V_S = \tfrac{R_S}{R_D}(V_{DD}-V_O)$. Solve the quadratic; discard the negative root.</li>
+<li>No $R_S$: B: $\dfrac{V_{DD}-V_O}{R_D}=\tfrac12 kV_O^2$.</li>
+<li><b>Max symmetric swing</b> at output: limited by $V_{DD}$ (top) and $V_G - V_t$ (triode edge, bottom). Center $V_O$ between them.</li>
+</ul>
+<div class="box"><b>Distortion limit:</b> $|v_{gs}| \le 0.2V_{OV}$ (2nd-order term $\tfrac12kv_{gs}^2$ ≤ 10% of $g_mv_{gs}$, since ratio $= v_{gs}/2V_{OV}$). With $R_S$: $v_i = v_{gs}(1+g_mR_S)$ ⇒ $v_{i,max} = 0.2V_{OV}(1+g_mR_S)$.</div>
+<div class="why"><span class="tag">Intuition</span> The small-signal gain <i>is the slope of the VTC at the Q-point</i>. Distortion = curvature of that parabola over the signal swing. Never bias amplifiers in triode (low, signal-dependent gain).</div>
+
+<h2>5 · Small-signal parameters</h2>
+<div class="box">
+$$g_m = kV_{OV} = \frac{2I_D}{V_{OV}} = \sqrt{2kI_D}\qquad r_o = \frac{1}{\lambda I_D} = \frac{|V_A|}{I_D}\qquad g_mr_o = \frac{2}{\lambda V_{OV}}$$
+</div>
+<div class="why"><span class="tag">Intuition</span> $g_m$ = slope of $I_D$ vs $V_{GS}$; $r_o$ = inverse slope of $I_D$ vs $V_{DS}$ in saturation. <b>Intrinsic gain</b> $g_mr_o$ (max CS gain) ≈ tens to ~100 (λ=0.1, $V_{OV}$=0.2 → 100), never ~1000. Lowering $I$ raises $g_mr_o \propto 1/\sqrt{I}$ (because $r_o$ grows faster than $g_m$ falls).</div>
+<p class="small">PMOS has the <b>same</b> small-signal model as NMOS ($g_mv_{gs}$ D→S). Sign stuff only matters at DC.</p>
+
+<h2>6 · Master stage table</h2>
+<table>
+<tr><th>Stage</th><th>$A_v$ (unloaded unless shown)</th><th>$R_{in}$</th><th>$R_{out}$</th></tr>
+<tr><td><b>CS</b></td><td>$-g_m(R_D\parallel r_o\parallel R_L)$</td><td>$\infty$ or $R_{G1}\parallel R_{G2}$</td><td>$R_D\parallel r_o$</td></tr>
+<tr><td><b>CS + $R_S$</b> ($r_o$=∞)</td><td>$-\dfrac{g_mR_D}{1+g_mR_S}\approx -\dfrac{R_D}{R_S}$</td><td>same</td><td>$R_D$</td></tr>
+<tr><td>CS + $R_S$, with $r_o$</td><td>$-\dfrac{g_mr_oR_D}{R_D+r_o+R_S(1+g_mr_o)}$</td><td>same</td><td>$R_D\parallel[r_o(1+g_mR_S)+R_S]$</td></tr>
+<tr><td><b>CD</b> (follower)</td><td>$\dfrac{g_mR'}{1+g_mR'}$, $R'=R_S\parallel r_o\parallel R_L$</td><td>$\infty$ / $R_G$</td><td>$R_S\parallel r_o\parallel\dfrac{1}{g_m}\approx\dfrac1{g_m}$</td></tr>
+<tr><td><b>CG</b> ($r_o$=∞)</td><td>$+g_m(R_D\parallel R_L)$; from $R_{sig}$: $\dfrac{R_D\parallel R_L}{R_{sig}+1/g_m}$</td><td>$\dfrac{1}{g_m}$ (∥ bias R)</td><td>$R_D$</td></tr>
+<tr><td>CG with $r_o$</td><td>$v_o/v_s = (1+g_mr_o)\dfrac{R_L'}{r_o+R_L'}$ (ideal source drive)</td><td>$\dfrac{r_o+R_L'}{1+g_mr_o}$</td><td>$R_D\parallel[r_o+R_{sig}(1+g_mr_o)]$</td></tr>
+</table>
+<div class="why"><span class="tag">Intuition</span>
+<b>CS</b>: $v_{gs}$ → current $g_mv_{gs}$ → dumped into the drain resistance (current × R = voltage, inverted). <b>$R_S$</b>: the same current lifts the source, eating part of $v_i$ (negative feedback) → gain ÷$(1+g_mR_S)$, more linear, stable bias. <b>CD</b>: the source "follows" the gate minus a little; looking into a source you see $1/g_m$ (low $R_{out}$) → <b>voltage buffer</b>. <b>CG</b>: input at the source ⇒ $R_{in}\approx1/g_m$ (low); current in ≈ current out → <b>current buffer</b>, non-inverting, gain $g_mR_D$. Used to match 50 Ω ($g_m$ = 20 mS), cascodes, high frequency.</div>
+<div class="trap"><span class="tag">Trap</span> <b>CG $R_{in}$ depends on its drain load:</b> $R_{in}=(r_o+R_L')/(1+g_mr_o)$. $R_L'=0$ ⇒ ≈ $1/g_m$; $R_L'=\infty$ (ideal current-source load, output open) ⇒ $R_{in}\to\infty$. Ignore $r_o$ only if $r_o\gg R_L'$.</div>
+
+<h2>7 · Test-source method ($R_{in}$, $R_{out}$)</h2>
+<ol>
+<li>Zero the <i>independent</i> input (V-source → short, I-source → open). <b>Keep the dependent sources.</b></li>
+<li>For $R_{out}$: remove $R_L$. Apply $v_x$ at the port, find $i_x$ by KCL; $R = v_x/i_x$.</li>
+<li>Express every $v_{gs}$ in terms of $v_x$ (e.g. gate grounded, source at $v_x$ ⇒ $v_{gs}=-v_x$).</li>
+</ol>
+<div class="why"><span class="tag">Shortcut</span> A $g_mv_{gs}$ source whose control voltage <i>is</i> its own terminal voltage ($v_{gs}=\pm v_x$) behaves like a resistor $1/g_m$. That's why "looking into a source" = $1/g_m$, and a diode-connected FET = $1/g_m$.</div>
+<div class="how"><span class="tag">Feedback resistor $R_G$ (gate–drain), Miller</span> with $R'=r_o\parallel R_L$:
+$R_{in}=\dfrac{R_G+R'}{1+g_mR'}\approx\dfrac{R_G}{1+|A_v|}$, $A_v = \dfrac{R'(1-g_mR_G)}{R'+R_G}\approx -g_mR'$, $R_{out}=R_G\parallel r_o$ ($v_i$=0 grounds the gate). The drain swings $|A_v|$× opposite ⇒ $R_G$ looks $(1+|A_v|)$× smaller.</div>
+
+<h2>8 · Four amplifier models</h2>
+<table>
+<tr><th>Model</th><th>Gain (definition)</th><th>Ideal $R_i$, $R_o$</th></tr>
+<tr><td>Voltage</td><td>$A_{vo}=v_o/v_i$ (output open)</td><td>$\infty$, 0</td></tr>
+<tr><td>Current</td><td>$A_{is}=i_o/i_i$ (output shorted)</td><td>0, $\infty$</td></tr>
+<tr><td>Transconductance</td><td>$G_m = i_{o}/v_i$ (output shorted)</td><td>$\infty$, $\infty$</td></tr>
+<tr><td>Transresistance</td><td>$R_m = v_o/i_i$ (output open)</td><td>0, 0</td></tr>
+</table>
+<div class="box">Conversions (same $R_i$, $R_o$; Thevenin ⇔ Norton): $A_{vo} = G_mR_o = \dfrac{R_m}{R_i} = A_{is}\dfrac{R_o}{R_i}$.<br>
+Loaded: $A_v = \dfrac{v_o}{v_s} = \dfrac{R_i}{R_i+R_{sig}}\,A_{vo}\,\dfrac{R_L}{R_L+R_o}$. Current: $A_i = \dfrac{v_o}{v_i}\cdot\dfrac{R_i}{R_L}$. Power gain $G = A_vA_i$.</div>
+<div class="why"><span class="tag">Intuition</span> Every interface is a divider. Voltage amps want high $R_i$ / low $R_o$; current amps the opposite. "Ideal" = the divider loses nothing.</div>
+<p><b>dB:</b> $20\log|A_v|$, $20\log|A_i|$, $10\log G$. ×10 = 20 dB, ×2 ≈ 6 dB, $1/\sqrt2$ = −3 dB (half power). <b>3-dB bandwidth</b> = $f_H - f_L$ where gain ≥ $A_{peak}/\sqrt2$. dB of a product = sum of dBs.</p>
+<div class="how"><span class="tag">Measure $R_o$ / $A_{vo}$</span> If the gain drops to half when $R_L$ is attached: $R_L = R_o$. In general $A_v = A_{vo}R_L/(R_L+R_o)$, so two measurements give two unknowns ($A_{vo}$, $R_o$). For a follower, $A_{vo} = g_mr_o/(1+g_mr_o)$ and $R_o = r_o\parallel 1/g_m$: solve for $g_m$, $r_o$.</div>
+
+<h2>9 · Cascading</h2>
+<div class="box">$$A_{vo,tot} = A_{vo1}\cdot\frac{R_{i2}}{R_{i2}+R_{o1}}\cdot A_{vo2}\cdots,\quad R_{i,tot}=R_{i1},\ R_{o,tot}=R_{o,last}$$
+dB add. Each stage's $R_{in}$ loads the previous stage; compute stage gains <b>loaded</b> or use the divider.</div>
+<div class="how"><span class="tag">Which stage goes where</span>
+<ul>
+<li><b>CS → CD</b>: CS gives the gain (high $R_{out}=R_D$); CD buffers it into a small $R_L$. Without CD: $A = -g_m(R_D\parallel R_L)$ collapses.</li>
+<li><b>CD → CG</b>: CD gives $\infty$ $R_{in}$ to the source and low $R_{out}\approx1/g_{m1}$ to drive the CG's low $R_{in}\approx 1/g_{m2}$. Identical FETs ⇒ divider = ½ (if CG drain is loaded).</li>
+<li><b>CS → (50 Ω cable) → CG</b>: the CG with $g_m$ = 20 mS terminates the line ($R_{in}$ = 50 Ω, no reflection); the CS acts as a current source into it, CG passes the current to $R_D$.</li>
+<li><b>CS → CS</b>: gains multiply (both inverting ⇒ positive overall). Stage 2's $R_{in}$ (gate) = ∞ (or $R_G$) ⇒ no loading at the interface.</li>
+<li><b>CG first</b>: only when the source has low $R_{sig}$ or you need low $R_{in}$ (matching).</li>
+</ul></div>
+<div class="trap"><span class="tag">Trap (CD → CG with current-source load)</span> The divider method assumes stage 2's $R_{in}$ is as computed <i>for the actual load</i>. With an ideal current-source load at the CG drain and $v_o$ open, $i_{d2}=0$ ⇒ no current into the CG ⇒ no divider loss, $A_{vo}\approx g_mr_o$ (2× the "½" answer). State your assumption.</div>
+
+<h2>10 · Scenario combinations: what changes</h2>
+<table>
+<tr><th>Change</th><th>Effect</th></tr>
+<tr><td>Add $R_S$ to CS</td><td>$|A_v|$ ÷ $(1+g_mR_S)$; $v_{i,max}$ × $(1+g_mR_S)$; $R_{out}$ ↑ (with $r_o$); bias more stable.</td></tr>
+<tr><td>Bypass $R_S$ with big C</td><td>AC: $R_S$ shorted → full $-g_m(R_D\parallel r_o)$; DC: keeps bias stability.</td></tr>
+<tr><td>Include $r_o$</td><td>Always in parallel with the drain resistance (CS), with $R_S$ (CD); for CG use the exact formulas.</td></tr>
+<tr><td>Current-source load (CS)</td><td>$R_D\to r_{o2}$ ⇒ $A_v = -g_m(r_{o1}\parallel r_{o2})$ (≈ ½ intrinsic gain).</td></tr>
+<tr><td>Diode-connected load (CS)</td><td>$R_D\to 1/g_{m2}$ ⇒ $A_v\approx -g_{m1}/g_{m2} = -\sqrt{k_1/k_2}$ (same $I$). Set by sizes, very linear.</td></tr>
+<tr><td>$R_{sig}$ in front of CS/CD</td><td>No effect at DC/low-f (gate draws 0) unless there's a gate bias R: divider $R_G/(R_G+R_{sig})$.</td></tr>
+<tr><td>$R_{sig}$ in front of CG</td><td>Big effect: $v_o/v_s = \dfrac{R_D}{R_{sig}+1/g_m}$.</td></tr>
+<tr><td>$R_L$ added</td><td>CS: $R_D\to R_D\parallel R_L$. CD: $R_S\to R_S\parallel R_L$. Or use $A_{vo}\frac{R_L}{R_L+R_o}$.</td></tr>
+<tr><td>PMOS version</td><td>Same small-signal results. DC: $V_{SG}$, $V_{SD}$, $|V_{tp}|$; source at the top rail.</td></tr>
+<tr><td>Double $I_D$ (same $k$)</td><td>$g_m$ × √2, $r_o$ ÷ 2, $g_mr_o$ ÷ √2, $V_{OV}$ × √2.</td></tr>
+<tr><td>Double $W/L$ (same $I_D$)</td><td>$g_m$ × √2, $V_{OV}$ ÷ √2, $r_o$ same.</td></tr>
+<tr><td>Gate–drain resistor</td><td>Miller: $R_{in}\approx R_G/(1+|A_v|)$; gain nearly unchanged if $R_G\gg R'$.</td></tr>
+</table>
+
+<h2>11 · How to attack common question types</h2>
+<div class="how"><span class="tag">"Find R for edge of saturation"</span> $I_D$ from the gate side → set $V_{DS}=V_{OV}$ → $V_D$ → Ohm's law on the resistor.</div>
+<div class="how"><span class="tag">"Design $g_m$ / $R_{in}$ = 50 Ω"</span> $g_m = 1/R_{in}$ → $I_D = g_m^2/(2k)$ or $V_{OV} = g_m/k$.</div>
+<div class="how"><span class="tag">"Gain in terms of I only"</span> Substitute $g_m=\sqrt{2kI}$, $r_o=1/(\lambda I)$; simplify; solve $I = $ (square both sides).</div>
+<div class="how"><span class="tag">"Draw the small-signal circuit"</span> Label every node (G, D, S of each FET), mark AC grounds, delete current sources, write $v_{gs}$ polarity (+ at G). Shared nodes (e.g. $v_x$) are ONE wire.</div>
+<div class="how"><span class="tag">"Purpose of stage / resistor"</span> Answer with resistances: who loads whom. $R_S$ = negative feedback (linearity, bias stability, lower gain). CD = buffer (∞ $R_{in}$, low $R_{out}$). CG = low $R_{in}$ / current buffer / matching.</div>
+<div class="how"><span class="tag">"Max input amplitude"</span> $v_{gs}\le 0.2V_{OV}$, then translate: $v_i = v_{gs}(1+g_mR_S)$. Also check the output swing stays in saturation: $|A_v|v_i$ < headroom.</div>
+
+<h2>12 · Rapid-fire facts</h2>
+<ul class="small">
+<li>Pinch-off ⇒ saturation, current still flows. <b>F</b> if "no current".</li>
+<li>Small-signal: DC current source → open (not ground); DC voltage source → ground.</li>
+<li>CS gain ~ tens–100 realistic; intrinsic limit $g_mr_o$.</li>
+<li>Four amp models are interconvertible (Thevenin/Norton).</li>
+<li>CG is useful: low $R_{in}$, matching, cascode, high-f.</li>
+<li>−3 dB = $1/\sqrt2$ of voltage gain = ½ power, not ⅓.</li>
+<li>dB is log; ear perceives loudness ~logarithmically.</li>
+<li>Amplifiers biased in saturation, never triode.</li>
+<li>NMOS faster than PMOS ($\mu_n>\mu_p$).</li>
+<li>Phasor = magnitude & phase in one complex number.</li>
+<li>CD gain < 1 always; CG and CD are non-inverting; CS inverts.</li>
+<li>Gate current = 0 ⇒ gate dividers are unloaded; $R_{sig}$ before a gate drops no voltage.</li>
+</ul>
+
+<h2>13 · Scenario drills (worked, check your method)</h2>
+<div class="how"><span class="tag">A · CS → CD into a small load</span> CS: $g_{m1}$ = 2 mS, $R_D$ = 10 k ⇒ $A_{vo1}=-20$, $R_{o1}$ = 10 k. CD: $g_{m2}$ = 5 mS, $R_L$ = 1 k, $R_{i2}=\infty$ ⇒ no divider loss; $A_{v2}=\dfrac{g_mR_L}{1+g_mR_L}=\dfrac{5}{6}$. Total $-16.7$. <b>Without the CD:</b> $-g_{m1}(R_D\parallel R_L) = -2(0.909) = -1.82$. The buffer is worth 9×.</div>
+<div class="how"><span class="tag">B · CG from a resistive source</span> $g_m$ = 5 mS ($1/g_m$ = 200 Ω), $R_D$ = 10 k, $R_{sig}$ = 1 k: $v_o/v_s = \dfrac{R_D}{R_{sig}+1/g_m} = \dfrac{10}{1.2} = 8.33$ (vs $g_mR_D$ = 50 if $R_{sig}$ = 0). The CG's low $R_{in}$ forms a divider with $R_{sig}$.</div>
+<div class="how"><span class="tag">C · Match a 50 Ω cable with CG</span> Need $R_{in}=1/g_m$ = 50 Ω ⇒ $g_m$ = 20 mS. With $k$ = 4 mA/V²: $V_{OV}=g_m/k$ = 5 V and $I_D = g_m^2/(2k)$ = 50 mA, which is unrealistic. Widen the FET: $k$ = 40 mA/V² ⇒ $V_{OV}$ = 0.5 V, $I_D$ = 5 mA. Lesson: for a fixed $g_m$, a bigger $k$ means less current.</div>
+<div class="how"><span class="tag">D · CS with current-source load</span> $I$ = 0.2 mA, $V_{OV}$ = 0.2 V, λ = 0.1 ⇒ $g_m$ = 2 mS, $r_{o1}=r_{o2}$ = 50 k ⇒ $A_v = -g_m(r_{o1}\parallel r_{o2}) = -2(25) = -50$. Exactly half of $g_mr_o$ = 100.</div>
+<div class="how"><span class="tag">E · CS with diode-connected load</span> Same current, $k_1$ = 4, $k_2$ = 1 ⇒ $A_v \approx -\sqrt{k_1/k_2} = -2$, independent of the bias point (very linear, but low gain).</div>
+<div class="how"><span class="tag">F · Degeneration trade-off</span> $g_m$ = 2 mS, $R_D$ = 10 k: $R_S$ = 0 ⇒ $-20$; $R_S$ = 500 Ω ⇒ $-20/2 = -10$ and $v_{i,max}$ doubles; $R_S$ = 5 k ⇒ $-20/11 = -1.82 \approx -R_D/R_S = -2$ (resistor-set gain).</div>
+
+</div>
+<script>
+renderMathInElement(document.body, {delimiters: [{left: "$$", right: "$$", display: true}, {left: "$", right: "$", display: false}], throwOnError: false});
+</script>
+</body></html>

@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #ffffff; --ink: #1c1c1a; --ink2: #5d5c57; --ink3: #9a988f; --line: #dcdad2;
+  --accent: #257de0; --hl: #fff3bf; --hlbar: #e8a400; --ins: #dff5e1; --insbar: #2e9e4a; --del: #fde2e0; --delbar: #d2463c;
+  --m0: #ffd08a; --m1: #a9d4ff; --m2: #c9b6ff; --m3: #a8e6b8; --good: #1c7c3a; --bad: #c0352b; --warn: #9a6a00;
+  --kw: #7a3fb5; --cm: #8a887f; --num: #b4521c; --mac: #0f7480; --str: #2f7d32;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151514; --panel: #1e1e1c; --ink: #ecebe6; --ink2: #b1afa6; --ink3: #77756d; --line: #3a3935;
+    --accent: #5da2f0; --hl: #4a4010; --hlbar: #e8a400; --ins: #173a22; --insbar: #4cc26a; --del: #47201d; --delbar: #e0685e;
+    --m0: #8a5a10; --m1: #1d4f86; --m2: #4b3a8c; --m3: #1f6a38; --good: #5fd083; --bad: #ff8a80; --warn: #e3b341;
+    --kw: #c79bf2; --cm: #85837a; --num: #f0a070; --mac: #6fd0dc; --str: #9ad29c; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); display: flex; flex-direction: column; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* header */
+header { display: flex; align-items: center; gap: 14px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel); flex: none; }
+.nav { width: 46px; height: 38px; border-radius: 19px; border: 1.5px solid var(--ink2); background: none; font-size: 20px; line-height: 1; flex: none; }
+.nav:hover { background: var(--bg); } .nav:disabled { opacity: .3; cursor: default; }
+#title { flex: 1 1 auto; min-width: 0; text-align: center; }
+#title h1 { margin: 0; font-size: 19px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#title .sub { color: var(--ink2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#jump { font: inherit; font-size: 13px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); max-width: 210px; }
+#answer { flex: none; max-width: 360px; min-width: 0; font-size: 14px; padding: 4px 12px; border: 1.5px solid var(--accent); border-radius: 8px; background: var(--bg); overflow: hidden; }
+#answer[hidden] { display: none; }
+#answer .lbl { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink3); }
+#answer .val { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+#answer.flash { animation: aflash .9s ease; }
+@keyframes aflash { 0% { background: var(--hl); } 100% { background: var(--bg); } }
+#progress { display: flex; gap: 3px; height: 7px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
+#progress .seg { position: relative; background: var(--line); border-radius: 3px; cursor: pointer; height: 5px; margin-top: 1px; overflow: hidden; }
+#progress .seg i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); transition: width .3s; }
+
+/* main */
+main { flex: 1 1 auto; display: flex; min-height: 0; }
+#left { flex: 1.65 1 0; display: flex; flex-direction: column; min-width: 0; }
+#side { flex: 1 1 0; min-width: 340px; max-width: 640px; display: flex; flex-direction: column; min-height: 0; }
+#right { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 22px 30vh; position: relative; }
+#side #repPane { flex: 0 0 36%; }
+/* resize handles */
+.split { flex: none; background: var(--line); position: relative; z-index: 3; transition: background .15s; }
+.split.v { width: 4px; cursor: col-resize; }
+.split.h { height: 4px; cursor: row-resize; }
+.split::after { content: ""; position: absolute; inset: -4px; }            /* bigger grab area */
+.split:hover, .split.on, .grip:hover, .grip.on { background: var(--accent); }
+.split[hidden] { display: none; }
+.grip { height: 5px; margin: 4px -6px -2px; border-radius: 3px; cursor: row-resize; background: var(--line); position: relative; }
+.grip::after { content: ""; position: absolute; inset: -5px 0; }
+body.dragging, body.dragging * { user-select: none !important; }
+body.dragging.dv, body.dragging.dv * { cursor: col-resize !important; }
+body.dragging.dh, body.dragging.dh * { cursor: row-resize !important; }
+#narr { padding-top: 18px; }
+#diagram { position: sticky; top: 0; z-index: 2; margin: 0 -22px; padding: 10px 22px 8px; background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 6px 10px -8px rgba(0,0,0,.25); }
+#diagram[hidden] { display: none; }
+#diagram .card { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px; cursor: zoom-in; }
+#diagram img { display: block; width: 100%; height: var(--diag-h, min(26vh, 250px)); object-fit: contain; transition: opacity .35s ease; }
+#diagram .step { margin-top: 8px; padding: 6px 12px; border-left: 4px solid var(--hlbar); background: var(--hl); border-radius: 0 6px 6px 0; font-size: 15px; line-height: 1.55; max-height: 22vh; overflow: auto; }
+#diagram .step[hidden] { display: none; }
+#diagram .step .lbl { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); margin-bottom: 2px; }
+#diagram .step p { margin: 2px 0; } #diagram .step h2, #diagram .step h3, #diagram .step h4 { font-size: 15px; margin: 2px 0; }
+#diagram .step .tex.d { margin: 4px 0; } #diagram .step figure { display: none; }
+#diagram img.out { opacity: 0; }
+#diagram.big img { height: 65vh; } #diagram.big .card { cursor: zoom-out; }
+#diagram .cap { font-size: 12.5px; color: var(--ink2); margin-top: 4px; min-height: 1em; }
+/* diagram pinned above the solution sheet: the highlighted step scrolls to just under it */
+#diagram.insol { position: static; margin: 0; padding: 8px 14px 6px; flex: none; box-shadow: 0 6px 10px -8px rgba(0,0,0,.35); border-bottom: 1px solid var(--line); background: var(--panel); }
+#diagram.insol img { height: var(--diag-h, min(27vh, 240px)); }
+#diagram.insol.big img { height: 55vh; }
+#diagram.insol .step { display: none; }
+body.solo #left { display: none; }
+body.solo #side { max-width: none; }
+body.solo #right { max-width: none; padding-left: max(22px, calc((100% - 760px) / 2)); padding-right: max(22px, calc((100% - 760px) / 2)); }
+body.solo #diagram { margin: 0; }
+.pane { display: flex; flex-direction: column; min-height: 0; overflow: hidden; position: relative; isolation: isolate; background: var(--panel); transition: flex-grow .45s ease; flex: 1 1 0; }
+.view { min-height: 0; }
+.pane[hidden] { display: none; }
+#codePane { flex: 1 1 0; }
+.bar2 { display: flex; align-items: center; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--line); flex: none; font-size: 12.5px; overflow-x: auto; }
+.tab { padding: 5px 10px; border: 1px solid transparent; border-bottom: none; border-radius: 7px 7px 0 0; background: none; color: var(--ink2); font-family: var(--mono); font-size: 12px; white-space: nowrap; position: relative; top: 1px; }
+.tab.on { background: var(--panel); border-color: var(--line); color: var(--ink); font-weight: 600; box-shadow: 0 -2px 0 var(--accent) inset; }
+.tab.chg::after { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--insbar); margin-left: 6px; }
+.bar2 .sp { flex: 1; } .bar2 .lbl { color: var(--ink3); padding: 0 8px; white-space: nowrap; }
+.tog { flex: none; font-size: 11.5px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--ink2); margin-bottom: 3px; white-space: nowrap; }
+.tog.on { background: var(--ins); color: var(--ink); border-color: var(--insbar); }
+.view { flex: 1 1 auto; overflow: auto; font: 12.5px/1.5 var(--mono); padding: 6px 0 40px; position: relative; }
+.ln { display: flex; white-space: pre; border-left: 4px solid transparent; min-height: 1.5em; max-height: 1.5em; }
+.ln .no { flex: none; width: 46px; text-align: right; padding-right: 12px; color: var(--ink3); user-select: none; }
+.ln .tx { flex: 1 0 auto; padding-right: 20px; }
+.ln.chg { border-left-color: var(--insbar); }
+.ln.hl { background: var(--hl); border-left-color: var(--hlbar); }
+.ln.hl.flash { animation: flash .9s ease; }
+@keyframes flash { 0% { background: var(--hlbar); } 100% { background: var(--hl); } }
+.ln.ins { background: var(--ins); border-left-color: var(--insbar); }
+.ln.del { background: var(--del); border-left-color: var(--delbar); } .ln.del .tx { text-decoration: line-through; text-decoration-color: var(--delbar); opacity: .8; }
+.anim .ln.ins { max-height: 0; min-height: 0; opacity: 0; overflow: hidden; }
+.anim.go .ln.ins { max-height: 1.5em; opacity: 1; transition: max-height .5s ease .45s, opacity .5s ease .5s; }
+.anim.go .ln.del { max-height: 0; min-height: 0; opacity: 0; overflow: hidden; transition: max-height .45s ease .35s, opacity .4s ease .1s; }
+mark { color: inherit; border-radius: 3px; padding: 1px 0; box-shadow: 0 0 0 1.5px var(--ink2); }
+.m0 { background: var(--m0); } .m1 { background: var(--m1); } .m2 { background: var(--m2); } .m3 { background: var(--m3); }
+.k { color: var(--kw); } .c { color: var(--cm); font-style: italic; } .n { color: var(--num); } .q { color: var(--mac); } .s { color: var(--str); }
+.rg { color: var(--good); font-weight: 600; } .rb { color: var(--bad); font-weight: 600; } .rw { color: var(--warn); }
+
+/* document view (solutions, notes): formatted text, highlighted by block */
+.view.doc { font: 15px/1.6 var(--sans); padding: 10px 0 45vh; }
+.blk { border-left: 4px solid transparent; padding: 3px 22px 3px 18px; transition: background .3s; }
+.blk.hl { background: var(--hl); border-left-color: var(--hlbar); }
+.blk.hl.flash { animation: flash .9s ease; }
+.blk p { margin: 4px 0; } .blk ul, .blk ol { margin: 4px 0; padding-left: 22px; } .blk li { margin-bottom: 3px; }
+.blk h2 { font-size: 20px; margin: 14px 0 4px; } .blk h3 { font-size: 17px; margin: 12px 0 2px; } .blk h4, .blk h5 { font-size: 15px; margin: 10px 0 2px; }
+.blk code { font: 13px var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.blk pre { font: 12.5px/1.55 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 4px 0; overflow-x: auto; }
+.blk table { border-collapse: collapse; margin: 4px 0; font-size: 14px; }
+.blk th, .blk td { border: 1px solid var(--line); padding: 3px 9px; text-align: left; }
+.blk .tex.d { margin: 4px 0; }
+.blk figure { margin: 6px 0; } .blk figure img { max-width: 100%; max-height: 300px; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.blk figcaption { font-size: 12.5px; color: var(--ink2); }
+/* steps filled in where the original solution skipped or was vague */
+.added { border: 1.5px dashed var(--accent); border-radius: 8px; padding: 4px 12px 6px; margin: 2px 0; background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.addlbl { display: block; font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: 2px; }
+.blk blockquote, .beat blockquote { margin: 4px 0; padding: 2px 12px; border-left: 3px solid var(--warn); color: var(--ink2); }
+.badge { font: 600 11px var(--sans); padding: 2px 8px; border-radius: 10px; margin-bottom: 3px; white-space: nowrap; border: 1px solid; }
+.badge.official { color: var(--good); border-color: var(--good); }
+.badge.generated { color: var(--warn); border-color: var(--warn); }
+
+/* references */
+#tree { display: flex; gap: 2px; min-width: 0; overflow-x: auto; }
+#tree .f { padding: 5px 10px; border: 1px solid transparent; border-bottom: none; border-radius: 7px 7px 0 0; color: var(--ink2); font-family: var(--mono); font-size: 12px; white-space: nowrap; cursor: pointer; position: relative; top: 1px; }
+#tree .f:hover { background: var(--bg); }
+#tree .f.on { background: var(--panel); border-color: var(--line); color: var(--ink); font-weight: 600; box-shadow: 0 -2px 0 var(--accent) inset; }
+#repPath { font-family: var(--mono); font-size: 12px; padding: 4px 8px 6px; color: var(--ink); white-space: nowrap; }
+
+/* narration */
+#right h2 { font-size: 22px; margin: 0 0 2px; line-height: 1.25; }
+#right .vsub { color: var(--ink2); margin: 0 0 18px; font-size: 14px; }
+.beat { border-left: 3px solid transparent; padding: 2px 0 2px 14px; margin: 0 0 14px -17px; font-size: 16px; line-height: 1.55; cursor: pointer; transition: opacity .6s, color .6s, border-color .4s; }
+.beat.future { display: none; }
+.beat.past { color: var(--ink2); }
+.beat.cur { border-left-color: var(--accent); animation: fadein .9s ease; }
+@keyframes fadein { 0% { opacity: .15; color: var(--ink3); } 100% { opacity: 1; } }
+.beat p { margin: 0 0 9px; } .beat ul, .beat ol { margin: 0 0 9px; padding-left: 22px; } .beat li { margin-bottom: 4px; }
+.beat h2, .beat h3, .beat h4, .beat h5 { font-size: 16px; margin: 12px 0 6px; }
+.beat code { font: 13px var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.beat code.m0 { background: var(--m0); } .beat code.m1 { background: var(--m1); } .beat code.m2 { background: var(--m2); } .beat code.m3 { background: var(--m3); }
+.beat pre { font: 12.5px/1.55 var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 0 0 9px; overflow-x: auto; }
+.beat table { border-collapse: collapse; margin: 0 0 10px; font-size: 14px; display: block; overflow-x: auto; }
+.beat th, .beat td { border: 1px solid var(--line); padding: 3px 9px; text-align: left; }
+.beat th { background: var(--panel); font-weight: 600; }
+.beat figure { margin: 4px 0 10px; } .beat figure img { width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.beat figcaption { font-size: 12.5px; color: var(--ink2); }
+.tex.d { display: block; text-align: center; margin: 6px 0 10px; overflow-x: auto; overflow-y: hidden; }
+.beat.past .katex { color: var(--ink2); }
+.where { font: 11.5px var(--mono); color: var(--ink3); margin-top: -3px; }
+.where b { color: var(--accent); font-weight: 600; }
+#hint { color: var(--ink3); font-size: 13px; margin-top: 18px; }
+kbd { font: 11.5px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--panel); }
+
+@media (max-width: 820px) {
+  body { overflow: auto; height: auto; }
+  header { flex-wrap: wrap; } #title { order: -1; flex-basis: 100%; } #answer { max-width: 100%; }
+  main { flex-direction: column; } #left { border-right: none; height: 60vh; flex: none; }
+  .split { display: none; }
+  #side { max-width: none !important; min-width: 0; flex: none !important; } #right { padding: 0 16px 10vh; } #side #repPane { flex: none; height: 40vh; }
+}
+</style>
+</head>
+<body>
+<header>
+  <button class="nav" id="prev" title="Back (left arrow)">&#8249;</button>
+  <div id="title"><h1></h1><div class="sub"></div></div>
+  <select id="jump" title="Jump to a section"></select>
+  <div id="answer" hidden><span class="lbl">Result</span><span class="val"></span></div>
+  <button class="nav" id="next" title="Next (right arrow or space)">&#8250;</button>
+</header>
+<div id="progress"></div>
+<main>
+  <div id="left">
+    <section class="pane" id="codePane">
+      <div class="bar2" id="tabs"></div>
+      <div class="view" id="code"></div>
+    </section>
+  </div>
+  <div class="split v" id="splitV" title="Drag to resize · double-click to reset"></div>
+  <div id="side">
+    <aside id="right">
+      <div id="diagram" hidden><div class="card" title="Click to enlarge"><img alt=""></div><div class="cap"></div><div class="step" hidden></div><div class="grip" id="splitD" title="Drag to resize the diagram · double-click to reset"></div></div>
+      <div id="narr"></div>
+    </aside>
+    <div class="split h" id="splitH" title="Drag to resize · double-click to reset"></div>
+    <section class="pane" id="repPane">
+      <div class="bar2"><span class="lbl">references</span><nav id="tree"></nav><span id="repPath" hidden></span><span class="sp"></span><button class="tog" id="follow" title="When on, the narration opens references for you. Click any file tab to browse freely.">following</button></div>
+      <div class="view" id="rep"></div>
+    </section>
+  </div>
+</main>
+<script>/*__DATA__*/</script>
+<script>
+"use strict";
+const D = window.DATA, $ = s => document.querySelector(s);
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+let pos = { v: 0, b: 0 }, shown = { file: null, blob: null }, userTab = null, showDiff = false, freeRef = null;
+const hasRefs = Object.keys(D.refs).length > 0;
+
+/* ---------- maths ---------- */
+function tex(root) {
+  root.querySelectorAll("img[data-img]").forEach(i => { i.src = D.imgs[i.dataset.img]; i.removeAttribute("data-img"); });
+  if (!window.katex) return;
+  root.querySelectorAll(".tex:not([data-done])").forEach(e => {
+    try { katex.render(e.textContent, e, { displayMode: e.classList.contains("d"), throwOnError: false }); } catch (x) {}
+    e.dataset.done = 1;
+  });
+}
+
+/* ---------- syntax colouring ---------- */
+const NUM = "\\b\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?[A-Za-z]*\\b";
+const DQ = '"(?:[^"\\\\]|\\\\.)*"', SQ = "'(?:[^'\\\\]|\\\\.)*'";
+const LANGS = [
+  { re: /\.(sv|svh|v|vh)$/i, cm: "\\/\\/.*$", str: DQ, extra: "`[A-Za-z_]\\w*|\\$[A-Za-z_]\\w*",
+    num: "\\b\\d+'s?[bdhoBDHO][0-9a-fA-F_xzXZ]+|'[01]\\b|\\b\\d+\\b",
+    kw: "module endmodule input output inout wire logic reg assign always always_ff always_comb always_latch begin end if else case endcase default for generate endgenerate genvar parameter localparam function endfunction automatic signed unsigned typedef enum struct packed posedge negedge int return initial" },
+  { re: /\.py$/i, cm: "#.*$", str: DQ + "|" + SQ, extra: "@[A-Za-z_][\\w.]*",
+    kw: "def class return if elif else for while in not and or import from as with try except finally raise lambda None True False pass break continue yield global nonlocal is assert del print" },
+  { re: /\.(c|h|cc|cpp|hpp|java|js|ts|rs|go)$/i, cm: "\\/\\/.*$", str: DQ + "|" + SQ, extra: "^\\s*#\\s*\\w+",
+    kw: "int char float double void long short unsigned signed const static struct union enum typedef return if else for while do switch case default break continue sizeof class public private protected new delete template typename namespace using bool true false auto let var function fn pub impl mut match import export null" },
+  { re: /\.tcl$/i, cm: "^\\s*#.*$", str: DQ, extra: "\\$\\{?\\w+\\}?",
+    kw: "set proc if else elseif foreach for while return expr puts source eval redirect create_clock compile_ultra current_design report_timing report_area report_power analyze elaborate link" },
+  { re: /\.m$/i, cm: "%.*$", str: SQ,
+    kw: "function end if elseif else for while return switch case otherwise break continue plot figure hold on off xlabel ylabel title" },
+  { re: /\.(sp|cir|spice|net|ckt)$/i, cm: "^\\s*\\*.*$|;.*$", str: DQ, extra: "^\\s*\\.[A-Za-z]+", kw: "" },
+];
+const LOG = /\.(log|rpt|out)$/i;
+const RX = new Map();
+function langOf(name) { return LANGS.find(l => l.re.test(name)) || null; }
+function hlLine(t, L) {
+  if (!RX.has(L)) RX.set(L, { re: new RegExp(`(${L.cm})|(${L.str || "(?!)"})|(${L.extra || "(?!)"})|(${L.num || NUM})|([A-Za-z_]\\w*)`, "g"), kw: new Set(L.kw.split(" ")) });
+  const { re, kw } = RX.get(L);
+  re.lastIndex = 0;
+  let out = "", m, last = 0;
+  while ((m = re.exec(t))) {
+    if (m[0] === "") { re.lastIndex++; continue; }
+    out += esc(t.slice(last, m.index)); last = re.lastIndex;
+    const s = esc(m[0]);
+    out += m[1] ? `<span class="c">${s}</span>` : m[2] ? `<span class="s">${s}</span>` : m[3] ? `<span class="q">${s}</span>`
+         : m[4] ? `<span class="n">${s}</span>` : kw.has(m[0]) ? `<span class="k">${s}</span>` : s;
+  }
+  return out + esc(t.slice(last));
+}
+function logLine(t) {
+  const s = esc(t);
+  if (/\b(error|fail(ed|s)?|violated)\b/i.test(t)) return `<span class="rb">${s}</span>`;
+  if (/\bwarning\b/i.test(t)) return `<span class="rw">${s}</span>`;
+  if (/\b(pass(ed)?|met|success)\b/i.test(t)) return `<span class="rg">${s}</span>`;
+  return s;
+}
+function painter(name) { const L = langOf(name); return L ? t => hlLine(t, L) : LOG.test(name) ? logLine : esc; }
+function paint(t, f, marks) {
+  if (!marks || !marks.length) return f(t);
+  let out = "", i = 0;
+  while (i < t.length) {
+    let best = -1, bk = -1;
+    marks.forEach((m, k) => { const p = t.indexOf(m, i); if (m && p >= 0 && (best < 0 || p < best)) { best = p; bk = k; } });
+    if (best < 0) break;
+    out += f(t.slice(i, best)) + `<mark class="m${bk % 4}">${esc(marks[bk])}</mark>`;
+    i = best + marks[bk].length;
+  }
+  return out + f(t.slice(i));
+}
+const inHl = (hl, i) => hl.some(r => i >= r[0] && i <= r[1]);
+
+/* ---------- document view ---------- */
+function markText(root, marks) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest(".katex, mark") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+  for (const n of nodes) {
+    const t = n.nodeValue; let i = 0, hit = false; const frag = document.createDocumentFragment();
+    while (i < t.length) {
+      let best = -1, bk = -1;
+      marks.forEach((m, k) => { const p = m ? t.indexOf(m, i) : -1; if (p >= 0 && (best < 0 || p < best)) { best = p; bk = k; } });
+      if (best < 0) break;
+      hit = true; frag.append(t.slice(i, best));
+      const mk = document.createElement("mark"); mk.className = "m" + (bk % 4); mk.textContent = marks[bk]; frag.append(mk);
+      i = best + marks[bk].length;
+    }
+    if (hit) { frag.append(t.slice(i)); n.replaceWith(frag); }
+  }
+}
+function renderDoc(view, key, hl, marks, flash) {
+  view.className = "view doc";
+  view.innerHTML = D.docs[key].map(b => {
+    const on = hl.some(r => r[0] <= b.e && r[1] >= b.s);
+    return `<div class="blk${on ? " hl" + (flash ? " flash" : "") : ""}">${b.html}</div>`;
+  }).join("");
+  tex(view);
+  if (marks && marks.length) view.querySelectorAll(".blk.hl").forEach(el => markText(el, marks));
+}
+
+/* ---------- state ---------- */
+const ver = () => D.versions[pos.v], beat = () => ver().beats[pos.b];
+const fstate = () => ver().fstates[beat().fs];
+function changedLines(prev, cur) {
+  const set = new Set(), ops = D.diffs[prev + ">" + cur];
+  if (ops) for (const o of ops) if (o[0] !== "equal") for (let j = o[3]; j < o[4]; j++) set.add(j);
+  return set;
+}
+
+/* ---------- code pane ---------- */
+function renderTabs(file) {
+  const fs = fstate();
+  const anyDiff = !D.docs[fs.files[file]] && fs.prev[file] && fs.prev[file] !== fs.files[file];
+  const badge = D.solutions === "official" ? '<span class="badge official" title="From the course\'s released solution sheet">official solutions</span>'
+    : D.solutions === "generated" ? '<span class="badge generated" title="Written for this guide before official solutions were released. Check against the official sheet when it comes out.">generated solutions · unofficial</span>' : "";
+  $("#tabs").innerHTML = Object.keys(fs.files).map(f => {
+    const chg = fs.prev[f] && fs.prev[f] !== fs.files[f];
+    return `<button class="tab${f === file ? " on" : ""}${chg ? " chg" : ""}" data-f="${esc(f)}" title="${chg ? "changed in this section" : ""}">${esc(f)}</button>`;
+  }).join("") + `<span class="sp"></span>${badge}` + (anyDiff ? `<button class="tog${showDiff ? " on" : ""}" id="difft" title="Show removed lines (red) and added lines (green) against the previous section">diff vs previous</button>` : "");
+}
+function lineHtml(cls, no, text, f, marks) {
+  return `<div class="ln ${cls}"><span class="no">${no}</span><span class="tx">${paint(text, f, marks)}</span></div>`;
+}
+function renderCode(animate) {
+  const fs = fstate(), bc = beat().code, names = Object.keys(fs.files);
+  if (!names.length) return;
+  let file = userTab || (bc && bc.file) || names[0];
+  if (!(file in fs.files)) file = names[0];
+  const cur = fs.files[file], prev = fs.prev[file], f = painter(file);
+  const hl = (!userTab && bc && bc.file === file) ? bc.hl : [], marks = beat().marks;
+  if (D.docs[cur]) {
+    const view = $("#code"), same = shown.file === file && shown.blob === cur, keep = same ? view.scrollTop : 0;
+    renderDoc(view, cur, hl, marks, true); view.scrollTop = keep;
+    renderTabs(file); shown = { file, blob: cur };
+    const t = view.querySelector(".blk.hl"); if (t) scrollTo(view, t, same);
+    return;
+  }
+  const lines = D.blobs[cur].split("\n"), chg = prev ? changedLines(prev, cur) : new Set();
+  const ops = prev && prev !== cur ? D.diffs[prev + ">" + cur] : null;
+  const merged = ops && (showDiff || animate);
+  const view = $("#code");
+  let h = "";
+  if (merged) {
+    const old = D.blobs[prev].split("\n");
+    for (const o of ops) {
+      if (o[0] === "equal") for (let j = o[3]; j < o[4]; j++) h += lineHtml(inHl(hl, j) ? "hl" : "", j + 1, lines[j], f, inHl(hl, j) ? marks : null);
+      else {
+        for (let i = o[1]; i < o[2]; i++) h += lineHtml("del", "", old[i], f);
+        for (let j = o[3]; j < o[4]; j++) h += lineHtml("ins" + (inHl(hl, j) ? " hl" : ""), j + 1, lines[j], f, inHl(hl, j) ? marks : null);
+      }
+    }
+  } else {
+    lines.forEach((t, j) => { const on = inHl(hl, j); h += lineHtml((on ? "hl flash " : "") + (chg.has(j) ? "chg" : ""), j + 1, t, f, on ? marks : null); });
+  }
+  const sameFile = shown.file === file;
+  view.className = "view" + (merged && !showDiff ? " anim" : "");
+  const keep = sameFile ? view.scrollTop : 0;
+  view.innerHTML = h;
+  view.scrollTop = keep;
+  renderTabs(file);
+  shown = { file, blob: cur };
+  const target = view.querySelector(".hl") || (merged ? view.querySelector(".ins, .del") : null);
+  if (merged && !showDiff) {
+    const first = view.querySelector(".hl") || view.querySelector(".ins, .del");
+    if (first) view.scrollTop = Math.max(0, first.offsetTop - view.clientHeight * 0.3);
+    setTimeout(() => view.classList.add("go"), 40);
+    const stamp = shown.blob;
+    setTimeout(() => { if (shown.blob === stamp && !showDiff && view.classList.contains("anim")) { shown.file = null; renderCode(false); shown = { file, blob: cur }; } }, 1700);
+  } else if (target) scrollTo(view, target, sameFile);
+}
+function scrollTo(view, el, smooth) {
+  // documents: put the highlighted step near the top (right under a pinned diagram); code: a bit lower
+  const off = view.classList.contains("doc") ? 6 : view.clientHeight * 0.28;
+  view.scrollTo({ top: Math.max(0, el.offsetTop - off), behavior: smooth ? "smooth" : "auto" });
+}
+
+/* ---------- reference pane ---------- */
+function buildTree() {
+  const groups = {};
+  for (const p of Object.keys(D.refs).sort()) { const i = p.lastIndexOf("/"); (groups[i < 0 ? "" : p.slice(0, i + 1)] ||= []).push(p); }
+  $("#tree").innerHTML = Object.entries(groups).map(([dir, ps]) =>
+    ps.map(p => `<a class="f" data-p="${esc(p)}" title="${esc(p)}">${esc(p.slice(dir.length))}</a>`).join("")).join("");
+}
+let refShown = null;
+function renderRef() {
+  if (!hasRefs) return;
+  const r = freeRef || beat().ref, view = $("#rep");
+  if (!r) { view.innerHTML = '<div style="padding:14px;color:var(--ink3);font-family:var(--sans)">No reference open yet. The narration opens them as it goes; you can also click any file on the left.</div>'; $("#repPath").textContent = ""; refShown = null; return; }
+  const hl = freeRef ? [] : r.hl, marks = freeRef ? null : beat().marks, f = painter(r.path);
+  const key = D.refs[r.path], keep = refShown === r.path ? view.scrollTop : 0;
+  if (D.docs[key]) renderDoc(view, key, hl, marks, true);
+  else {
+    view.className = "view";
+    let h = "";
+    D.blobs[key].split("\n").forEach((t, j) => { const on = inHl(hl, j); h += lineHtml(on ? "hl flash" : "", j + 1, t, f, on ? marks : null); });
+    view.innerHTML = h;
+  }
+  view.scrollTop = keep;
+  $("#repPath").textContent = r.path;
+  document.querySelectorAll("#tree .f.on").forEach(e => e.classList.remove("on"));
+  const a = document.querySelector(`#tree .f[data-p="${CSS.escape(r.path)}"]`);
+  if (a) { a.classList.add("on"); if (refShown !== r.path) a.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  const target = view.querySelector(".hl");
+  if (target) scrollTo(view, target, refShown === r.path);
+  refShown = r.path;
+  $("#follow").classList.toggle("on", !freeRef);
+  $("#follow").textContent = freeRef ? "follow narration" : "following";
+}
+
+/* ---------- header ---------- */
+let lastAnswer = null;
+function renderAnswer() {
+  const a = beat().answer, el = $("#answer");
+  el.hidden = !a;
+  if (a && a !== lastAnswer) {
+    const v = el.querySelector(".val"); v.innerHTML = a; tex(v); v.title = v.textContent;
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  }
+  lastAnswer = a;
+}
+function renderHeader() {
+  $("#title h1").textContent = ver().title; $("#title .sub").textContent = ver().sub;
+  $("#jump").value = pos.v;
+  $("#prev").disabled = pos.v === 0 && pos.b === 0;
+  $("#next").disabled = pos.v === D.versions.length - 1 && pos.b === ver().beats.length - 1;
+  document.querySelectorAll("#progress .seg").forEach((s, i) => { s.firstChild.style.width = (i < pos.v ? 100 : i > pos.v ? 0 : 100 * (pos.b + 1) / ver().beats.length) + "%"; });
+}
+
+/* ---------- narration ---------- */
+let narrV = -1, lastFsKey = null;
+let diagShown = null;
+const diagInSol = () => D.diagramIn !== "narration" && !$("#codePane").hidden;
+function placeDiagram() {
+  const box = $("#diagram"), sol = diagInSol();
+  if (sol && box.parentElement !== $("#codePane")) $("#codePane").insertBefore(box, $("#code"));
+  if (!sol && box.parentElement !== $("#right")) $("#right").insertBefore(box, $("#narr"));
+  box.classList.toggle("insol", sol);
+}
+function currentStep() {
+  // the solution block(s) this beat highlights, so the maths sits right under the diagram
+  const bc = beat().step;
+  if (!bc || !bc.hl.length) return "";
+  const key = fstate().files[bc.file];
+  if (!D.docs[key]) return "";
+  return D.docs[key].filter(b => !/^<h\d/.test(b.html) && bc.hl.some(r => r[0] <= b.e && r[1] >= b.s)).map(b => b.html).join("");
+}
+function renderDiagram() {
+  const dg = beat().diagram, box = $("#diagram");
+  box.hidden = !dg;
+  if (!dg) { diagShown = null; return; }
+  const st = box.querySelector(".step"), html = currentStep();
+  st.hidden = !html;
+  if (html) {
+    st.innerHTML = `<span class="lbl">Solution step · ${esc(beat().step.file)}</span>` + html;
+    tex(st);
+    if (beat().marks.length) markText(st, beat().marks);
+  }
+  const img = box.querySelector("img"), cap = box.querySelector(".cap");
+  if (diagShown === dg.img + dg.cap) return;
+  const swap = () => { img.src = D.imgs[dg.img]; cap.innerHTML = dg.cap; tex(cap); img.classList.remove("out"); };
+  if (diagShown && box.querySelector("img").src) { img.classList.add("out"); setTimeout(swap, 180); } else swap();
+  diagShown = dg.img + dg.cap;
+}
+function renderNarration(smooth) {
+  const el = $("#narr"), sc = $("#right");
+  if (narrV !== pos.v) {
+    el.innerHTML = `<h2>${esc(ver().title)}</h2>${ver().sub ? `<p class="vsub">${esc(ver().sub)}</p>` : ""}` + ver().beats.map((b, i) => {
+      const figs = (b.figs || []).map(f => `<figure><img src="${D.imgs[f.img]}" alt=""><figcaption>${f.cap}</figcaption></figure>`).join("");
+      const w = [];
+      if (b.code && b.code.fresh && b.code.hl.length) w.push(`<b>${/\.(md|markdown)$/i.test(b.code.file) ? "solution" : "code"}</b> ${esc(b.code.file)}:${b.code.hl[0][0] + 1}`);
+      if (b.ref && b.ref.fresh) w.push(`<b>ref</b> ${esc(b.ref.path)}${b.ref.hl.length ? ":" + (b.ref.hl[0][0] + 1) : ""}`);
+      return `<div class="beat future" data-i="${i}">${b.html}${figs}${w.length ? `<div class="where">${w.join(" · ")}</div>` : ""}</div>`;
+    }).join("") + `<div id="hint"></div>`;
+    tex(el);
+    sc.scrollTop = 0; narrV = pos.v;
+  }
+  el.querySelectorAll(".beat").forEach((d, i) => { d.className = "beat " + (i < pos.b ? "past" : i === pos.b ? "cur" : "future"); });
+  const last = pos.b === ver().beats.length - 1, end = last && pos.v === D.versions.length - 1;
+  $("#hint").innerHTML = end ? "End. <kbd>←</kbd> to go back, or pick a section at the top." : last ? `<kbd>→</kbd> next: <b>${esc(D.versions[pos.v + 1].title)}</b>` : "<kbd>→</kbd> or <kbd>space</kbd> for the next step · <kbd>←</kbd> back";
+  const cur = el.querySelector(".beat.cur");
+  const dh = $("#diagram").hidden || diagInSol() ? 0 : $("#diagram").offsetHeight;
+  if (cur) sc.scrollTo({ top: Math.max(0, cur.offsetTop - dh - Math.max(16, (sc.clientHeight - dh) * 0.2)), behavior: smooth ? "smooth" : "auto" });
+}
+
+/* ---------- navigation ---------- */
+function layout() {
+  const hasCode = Object.keys(fstate().files).length > 0;
+  // left: the solution pane, full height. right: narration on top, references under it.
+  $("#codePane").hidden = !hasCode; $("#repPane").hidden = !hasRefs;
+  $("#splitV").hidden = !hasCode; $("#splitH").hidden = !hasRefs;
+  document.body.classList.toggle("solo", !hasCode);
+}
+function render(animate) {
+  const fsKey = pos.v + ":" + beat().fs;
+  layout(); placeDiagram(); renderHeader(); renderAnswer(); renderDiagram(); renderNarration(animate); renderCode(animate && fsKey !== lastFsKey); renderRef();
+  lastFsKey = fsKey;
+  try { history.replaceState(null, "", "#" + ver().id + "." + (pos.b + 1)); } catch (e) {}
+}
+function go(v, b, animate) {
+  v = Math.max(0, Math.min(D.versions.length - 1, v));
+  b = Math.max(0, Math.min(D.versions[v].beats.length - 1, b));
+  pos = { v, b }; userTab = null; freeRef = null; render(animate);
+}
+function next() { if (pos.b < ver().beats.length - 1) go(pos.v, pos.b + 1, true); else if (pos.v < D.versions.length - 1) go(pos.v + 1, 0, true); }
+function back() { if (pos.b > 0) go(pos.v, pos.b - 1, false); else if (pos.v > 0) go(pos.v - 1, D.versions[pos.v - 1].beats.length - 1, false); }
+
+$("#next").onclick = next; $("#prev").onclick = back;
+$("#jump").innerHTML = D.versions.map((v, i) => `<option value="${i}">${esc(v.title)}</option>`).join("");
+$("#jump").onchange = e => { go(+e.target.value, 0, false); e.target.blur(); };
+$("#progress").innerHTML = D.versions.map((v, i) => `<div class="seg" data-v="${i}" style="flex:${v.beats.length}" title="${esc(v.title)}"><i></i></div>`).join("");
+$("#progress").onclick = e => { const s = e.target.closest(".seg"); if (s) go(+s.dataset.v, 0, false); };
+$("#tabs").onclick = e => {
+  const t = e.target.closest(".tab");
+  if (t) { userTab = t.dataset.f === (beat().code && beat().code.file) ? null : t.dataset.f; renderCode(false); }
+  else if (e.target.id === "difft") { showDiff = !showDiff; shown.file = null; renderCode(false); }
+};
+$("#tree").onclick = e => { const a = e.target.closest(".f"); if (a) { freeRef = { path: a.dataset.p }; renderRef(); } };
+$("#follow").onclick = () => { freeRef = null; renderRef(); };
+$("#diagram .card").onclick = e => { e.stopPropagation(); $("#diagram").classList.toggle("big"); };
+$("#diagram").onclick = e => e.stopPropagation();
+$("#right").onclick = e => { const b = e.target.closest(".beat"); if (b && !window.getSelection().toString()) go(pos.v, +b.dataset.i, false); };
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); next(); }
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); back(); }
+  else if (e.key === "Home") go(0, 0, false);
+  else if (e.key === "End") go(D.versions.length - 1, 1e9, false);
+});
+/* ---------- resizable panes (sizes remembered in this browser) ---------- */
+const SIZE_KEY = "homework-guide-sizes:" + document.title;
+let sizes = {};
+try { sizes = JSON.parse(localStorage.getItem(SIZE_KEY) || "{}") || {}; } catch (e) {}
+function applySizes() {
+  const side = $("#side"), rp = $("#repPane");
+  if (sizes.side) { side.style.flex = `0 0 ${sizes.side}px`; side.style.maxWidth = "none"; } else { side.style.flex = ""; side.style.maxWidth = ""; }
+  rp.style.flex = sizes.rep ? `0 0 ${sizes.rep}px` : "";
+  if (sizes.diag) document.documentElement.style.setProperty("--diag-h", sizes.diag + "px");
+  else document.documentElement.style.removeProperty("--diag-h");
+}
+function saveSizes() { try { localStorage.setItem(SIZE_KEY, JSON.stringify(sizes)); } catch (e) {} }
+function draggable(handle, cls, move, reset) {
+  handle.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    try { handle.setPointerCapture(e.pointerId); } catch (x) {}
+    handle.classList.add("on"); document.body.classList.add("dragging", cls);
+    const mv = ev => { move(ev); applySizes(); };
+    const up = () => {
+      try { handle.releasePointerCapture(e.pointerId); } catch (x) {}
+      handle.classList.remove("on"); document.body.classList.remove("dragging", cls);
+      handle.removeEventListener("pointermove", mv); handle.removeEventListener("pointerup", up); saveSizes();
+    };
+    handle.addEventListener("pointermove", mv); handle.addEventListener("pointerup", up);
+  });
+  handle.addEventListener("click", e => e.stopPropagation());
+  handle.addEventListener("dblclick", e => { e.stopPropagation(); reset(); applySizes(); saveSizes(); });
+}
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+draggable($("#splitV"), "dv", ev => {
+  const m = $("main").getBoundingClientRect();
+  sizes.side = Math.round(clamp(m.right - ev.clientX, 300, m.width - 320));
+}, () => { delete sizes.side; });
+draggable($("#splitH"), "dh", ev => {
+  const r = $("#side").getBoundingClientRect();
+  sizes.rep = Math.round(clamp(r.bottom - ev.clientY, 70, r.height - 140));
+}, () => { delete sizes.rep; });
+draggable($("#splitD"), "dh", ev => {
+  const img = $("#diagram img").getBoundingClientRect();
+  sizes.diag = Math.round(clamp(ev.clientY - img.top - 30, 80, window.innerHeight * 0.75));
+  $("#diagram").classList.remove("big");
+}, () => { delete sizes.diag; });
+applySizes();
+
+if (hasRefs) buildTree();
+(function start() {
+  const m = /^#([\w-]+)\.(\d+)$/.exec(location.hash), v = m ? D.versions.findIndex(x => x.id === m[1]) : -1;
+  go(v >= 0 ? v : 0, m && v >= 0 ? +m[2] - 1 : 0, false);
+})();
+</script>
+</body>
+</html>
