@@ -18,7 +18,10 @@ through with the arrow keys.
 It was built for a circuits class (MOSFET amplifiers, drawn with `schemdraw`), but the
 builder works for any subject: plots, block diagrams and code walkthroughs work the same way.
 
-Open [`examples/demo/guide.html`](examples/demo/guide.html) in a browser to see the result.
+Open [`examples/demo/guide.html`](examples/demo/guide.html) (small) or
+[`examples/ee101a-hw8/guide.html`](examples/ee101a-hw8/guide.html) (a full 6-problem guide) in a
+browser to see the result. GitHub shows HTML as source code, so download the file or clone the repo
+and open it locally.
 
 ---
 
@@ -144,6 +147,7 @@ directions, no overlapping labels, and one picture per idea.
 | `references/diagrams.md` | How to draw, render and check diagrams. | Any subject. |
 | `references/solver-brief.md` | The prompt for the subagent that writes solutions when none are released. | Fill in the course name and paths. |
 | `examples/demo/` | A complete small guide (CS amplifier): `guide.md`, solution with added steps, diagrams script, notes, code tabs, built `guide.html`. | **Start here:** copy the folder and replace the content. |
+| `examples/ee101a-hw8/` | A full real guide: 6 MOSFET-amplifier problems, 114 steps, 68 highlighted schematics. It uses the official solution sheet, with 53 added steps and `> Note:` corrections, plus check scripts that recompute every number. Its `diagrams/make.py` has reusable helpers (resistors, sources, $g_m$ sources, cascade chains) and runs from the repo as-is. | A reference for scale and style: copy its `make.py` helpers and its `guide.md` pacing. |
 | `extras/cheatsheet/` | A 3-page MOSFET-amplifier reviewer (HTML, printed to PDF with headless Chrome). | Fill in your own content and keep the layout. Print with the command below. |
 
 Course-specific parts you will probably want to change: the "EE101A" examples in `SKILL.md`
@@ -163,8 +167,8 @@ Print the cheat sheet (or any HTML page) to PDF:
 ## Notes
 
 - Guides are meant for studying after the work is submitted, not for doing the homework.
-  Check your course's policy before sharing guides built from official solutions; this repo
-  contains only the tool and a made-up demo.
+  Check your course's policy before sharing guides built from official solutions.
+  `examples/ee101a-hw8/` is a submitted, graded homework, included as a full-size example.
 - The math needs internet access when the page is opened, because KaTeX loads from a CDN.
   Offline, the page shows the raw TeX.
 - Pane sizes are remembered per browser. Double-click a divider to reset it.
